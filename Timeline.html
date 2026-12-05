@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Debian release timeline</title>
+<style>
+  .viz-root {
+    --surface-1:      #fcfcfb;
+    --page-plane:     #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    padding: 24px;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page-plane);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--text-primary);
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 18px; }
+
+  .scroll-wrap {
+    overflow-x: auto;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  svg { display: block; width: 100%; height: auto; }
+
+  text { fill: var(--text-primary); }
+  .year-label { fill: var(--text-muted); font-size: 13px; }
+  .year-grid { stroke: var(--gridline); stroke-width: 1; }
+  .month-label { fill: var(--text-muted); font-size: 9.5px; }
+  .month-grid { stroke: var(--gridline); stroke-width: 0.5; }
+  .gap-line { stroke-width: 1.4; stroke-dasharray: 3 3; opacity: 0.6; }
+  .gap-tick { stroke-width: 1.4; opacity: 0.6; }
+  .gap-label { fill: var(--text-secondary); font-size: 10px; }
+  .row-line { stroke-width: 2; opacity: 0.55; }
+  .row-label { font-size: 14px; font-weight: 600; }
+  .point-label { fill: var(--text-secondary); font-size: 10.5px; }
+  .cross { stroke-width: 2.2; cursor: pointer; }
+  .hit { fill: transparent; cursor: pointer; }
+  .cross-group:hover .cross, .cross-group:focus .cross {
+    stroke-width: 3.4;
+  }
+
+  #tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--text-primary);
+    color: var(--surface-1);
+    font-size: 12.5px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    transform: translateY(-100%);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.08s ease;
+    z-index: 10;
+  }
+  #tooltip .tt-value { font-weight: 700; }
+  #tooltip.visible { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Debian release timeline</h1>
+  <p class="subtitle">Hover or focus a cross for the exact date. Clicking a major-release cross opens its release page.</p>
+  <div class="scroll-wrap">
+    <svg id="chart" role="img" aria-label="Debian release timeline"></svg>
+  </div>
+</div>
+<div id="tooltip" role="tooltip"></div>
+<script id="data" type="application/json">{"as_of": "2026-12-05", "codenames": {"1.1": "buzz", "1.2": "rex", "1.3": "bo", "2.0": "hamm", "2.1": "slink", "2.2": "potato", "3.0": "woody", "3.1": "sarge", "4.0": "etch", "5.0": "lenny", "6.0": "squeeze", "7.0": "wheezy", "8": "jessie", "9": "stretch", "10": "buster", "11": "bullseye", "12": "bookworm", "13": "trixie", "14": "forky"}, "releases": {"1.1": [["1.1", "1996-06-17"]], "1.2": [["1.2", "1996-12-12"]], "1.3": [["1.3", "1997-06-05"], ["1.3.1", "1997-07-08"], ["1.3.1r5", "1997-12-23"], ["1.3.1r6", "1998-02-03"]], "2.0": [["2.0", "1998-07-24"], ["2.0r2", "1998-08-29"], ["2.0r3", "1998-09-21"], ["2.0r4", "1998-12-07"], ["2.0r5", "1999-03-15"]], "2.1": [["2.1", "1999-03-09"], ["2.1r2", "1999-06-27"], ["2.1r3", "1999-09-04"], ["2.1r4", "1999-12-15"], ["2.1r5", "2000-02-16"]], "2.2": [["2.2", "2000-08-14"], ["2.2r1", "2000-11-14"], ["2.2r2", "2000-12-05"], ["2.2r3", "2001-04-17"], ["2.2r4", "2001-11-05"], ["2.2r5", "2002-01-10"], ["2.2r6", "2002-04-03"], ["2.2r7", "2002-07-13"]], "3.0": [["3.0", "2002-07-19"], ["3.0r1", "2002-12-16"], ["3.0r2", "2003-11-21"], ["3.0r3", "2004-10-26"], ["3.0r4", "2005-01-01"], ["3.0r5", "2005-04-16"], ["3.0r6", "2005-06-02"]], "3.1": [["3.1", "2005-06-06"], ["3.1r1", "2005-12-20"], ["3.1r2", "2006-04-19"], ["3.1r3", "2006-09-01"], ["3.1r4", "2006-11-06"], ["3.1r5", "2007-02-18"], ["3.1r6", "2007-04-07"], ["3.1r7", "2007-12-28"], ["3.1r8", "2008-04-13"]], "4.0": [["4.0", "2007-04-08"], ["4.0r1", "2007-08-17"], ["4.0r2", "2007-12-27"], ["4.0r3", "2008-02-17"], ["4.0r4", "2008-07-26"], ["4.0r5", "2008-10-23"], ["4.0r6", "2008-12-18"], ["4.0r7", "2009-02-10"], ["4.0r8", "2009-04-08"], ["4.0r9", "2010-05-22"]], "5.0": [["5.0", "2009-02-14"], ["5.0.1", "2009-04-11"], ["5.0.2", "2009-06-27"], ["5.0.3", "2009-09-05"], ["5.0.4", "2010-01-30"], ["5.0.5", "2010-07-26"], ["5.0.6", "2010-09-04"], ["5.0.7", "2010-11-27"], ["5.0.8", "2011-01-22"], ["5.0.9", "2011-01-22"], ["5.0.10", "2012-03-10"]], "6.0": [["6.0", "2011-02-06"], ["6.0.1", "2011-03-19"], ["6.0.2", "2011-06-25"], ["6.0.3", "2011-10-08"], ["6.0.4", "2012-01-28"], ["6.0.5", "2012-05-12"], ["6.0.6", "2012-09-29"], ["6.0.7", "2013-02-23"], ["6.0.8", "2013-10-20"], ["6.0.9", "2014-02-15"], ["6.0.10", "2014-06-19"]], "7.0": [["7.0", "2013-05-04"], ["7.1", "2013-06-15"], ["7.2", "2013-10-12"], ["7.3", "2013-12-14"], ["7.4", "2014-02-08"], ["7.5", "2014-04-26"], ["7.6", "2014-07-12"], ["7.7", "2014-10-18"], ["7.8", "2015-01-10"], ["7.9", "2015-09-05"], ["7.10", "2016-04-02"], ["7.11", "2016-06-04"]], "8": [["8.0", "2015-04-25"], ["8.1", "2015-06-06"], ["8.2", "2015-09-05"], ["8.3", "2016-01-23"], ["8.4", "2016-04-02"], ["8.5", "2016-06-04"], ["8.6", "2016-09-17"], ["8.7", "2017-01-14"], ["8.8", "2017-05-06"], ["8.9", "2017-07-22"], ["8.10", "2017-12-09"], ["8.11", "2018-06-23"]], "9": [["9.0", "2017-06-17"], ["9.1", "2017-07-22"], ["9.2", "2017-10-07"], ["9.3", "2017-12-09"], ["9.4", "2018-03-10"], ["9.5", "2018-07-14"], ["9.6", "2018-11-10"], ["9.7", "2019-01-23"], ["9.8", "2019-02-16"], ["9.9", "2019-04-27"], ["9.10", "2019-09-07"], ["9.11", "2019-09-08"], ["9.12", "2020-02-08"], ["9.13", "2020-07-18"]], "10": [["10.0", "2019-07-06"], ["10.1", "2019-09-07"], ["10.2", "2019-11-16"], ["10.3", "2020-02-08"], ["10.4", "2020-05-09"], ["10.5", "2020-08-01"], ["10.6", "2020-09-26"], ["10.7", "2020-12-05"], ["10.8", "2021-02-06"], ["10.9", "2021-03-27"], ["10.10", "2021-06-19"], ["10.11", "2021-10-09"], ["10.12", "2022-03-26"], ["10.13", "2022-09-10"]], "11": [["11.0", "2021-08-14"], ["11.1", "2021-10-09"], ["11.2", "2021-12-18"], ["11.3", "2022-03-26"], ["11.4", "2022-07-09"], ["11.5", "2022-09-10"], ["11.6", "2022-12-17"], ["11.7", "2023-04-29"], ["11.8", "2023-10-07"], ["11.9", "2024-02-10"], ["11.10", "2024-06-29"], ["11.11", "2024-08-31"]], "12": [["12.0", "2023-06-10"], ["12.1", "2023-07-22"], ["12.2", "2023-10-07"], ["12.4", "2023-12-10"], ["12.5", "2024-02-10"], ["12.6", "2024-06-29"], ["12.7", "2024-08-31"], ["12.8", "2024-11-09"], ["12.9", "2025-01-11"], ["12.10", "2025-03-15"], ["12.11", "2025-05-17"], ["12.12", "2025-09-06"], ["12.13", "2026-01-10"], ["12.14", "2026-05-16"], ["12.15", "2026-07-11"]], "13": [["13.0", "2025-08-09"], ["13.1", "2025-09-06"], ["13.2", "2025-11-15"], ["13.3", "2026-01-10"], ["13.4", "2026-03-14"], ["13.5", "2026-05-16"], ["13.6", "2026-07-11"], ["13.7", "2026-09-12"], ["13.8", "2026-11-21"]]}}</script>
+<script>
+(function() {
+  const data = JSON.parse(document.getElementById('data').textContent);
+  const slots = ["#2a78d6", "#008300", "#e87ba4", "#eda100", "#1baf7a", "#eb6834"];
+
+  const params = new URLSearchParams(location.search);
+  const fromVersion = Number(params.get('from'));
+  const lang = params.get('lang') || undefined;
+
+  const realRows = Object.keys(data.releases)
+    .sort((a, b) => parseFloat(a) - parseFloat(b))
+    .filter(v => !fromVersion || parseFloat(v) >= fromVersion);
+  const parsed = {};
+  realRows.forEach(v => {
+    parsed[v] = data.releases[v].map(([name, d]) => [name, new Date(d + 'T00:00:00')]);
+  });
+
+  // Predict the next major release from the average gap between past x.0 dates.
+  const majorDates = realRows.map(v => parsed[v][0][1]);
+  const majorGapsDays = [];
+  for (let i = 1; i < majorDates.length; i++) {
+    majorGapsDays.push((majorDates[i] - majorDates[i - 1]) / 86400000);
+  }
+  const avgGapDays = majorGapsDays.reduce((a, b) => a + b, 0) / majorGapsDays.length;
+  const lastVersion = Math.trunc(parseFloat(realRows[realRows.length - 1]));
+  const predictedVersion = String(lastVersion + 1);
+  const predictedDate = new Date(majorDates[majorDates.length - 1].getTime() + avgGapDays * 86400000);
+
+  const rows = [...realRows, predictedVersion];
+  parsed[predictedVersion] = [[`${predictedVersion}.0 (predicted)`, predictedDate]];
+
+  const allDates = [...realRows.flatMap(v => parsed[v].map(([, d]) => d)), predictedDate];
+  const start = new Date(Math.min(...allDates));
+  const asOf = new Date((data.as_of || new Date().toISOString().slice(0, 10)) + 'T00:00:00');
+  const end = new Date(Math.max(asOf, Math.max(...allDates)));
+  const totalDays = Math.max(1, (end - start) / 86400000);
+
+  const marginLeftCompact = 16, marginRight = 40, marginTop = 40, rowHeight = 85;
+  const height = marginTop + rows.length * rowHeight + 20;
+  const monthsSpan = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1;
+  const comfortableMonthPx = 7;
+
+  const svg = document.getElementById('chart');
+  const scrollWrap = document.querySelector('.scroll-wrap');
+
+  let plotWidth, width, xOf, marginLeft, showRowLabels;
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+
+  const rowLabelGapToAxis = 18, rowLabelLeftPad = 4;
+  const rowLabels = rows.map(v => (data.codenames && data.codenames[v]) || `Debian ${v}`);
+  const maxRowLabelWidth = Math.max(...rowLabels.map(text => {
+    const probe = el('text', { class: 'row-label' });
+    probe.textContent = text;
+    probe.style.visibility = 'hidden';
+    svg.appendChild(probe);
+    const w = probe.getBBox().width;
+    svg.removeChild(probe);
+    return w;
+  }));
+  const marginLeftFull = Math.ceil(maxRowLabelWidth) + rowLabelGapToAxis + rowLabelLeftPad;
+
+  const tooltip = document.getElementById('tooltip');
+
+  function colorFor(i) {
+    return slots[i % slots.length];
+  }
+
+  const monthInitialFormat = new Intl.DateTimeFormat(lang, { month: 'narrow' });
+
+  function render(widthOverride) {
+    svg.textContent = '';
+
+    const containerWidth = widthOverride || scrollWrap.clientWidth || 1000;
+    const roomForMonthsFull = containerWidth - marginLeftFull - marginRight;
+    showRowLabels = roomForMonthsFull / monthsSpan >= comfortableMonthPx;
+    marginLeft = showRowLabels ? marginLeftFull : marginLeftCompact;
+    plotWidth = Math.max(300, containerWidth - marginLeft - marginRight);
+    width = marginLeft + plotWidth + marginRight;
+    xOf = (date) => marginLeft + ((date - start) / 86400000) / totalDays * plotWidth;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+    let cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    if (cursor.getMonth() !== 0) {
+      const xYearMid = (xOf(cursor) + xOf(new Date(cursor.getFullYear() + 1, 0, 1))) / 2;
+      const yt = el('text', {
+        class: 'year-label', x: xYearMid.toFixed(1), y: marginTop - 18, 'text-anchor': 'middle',
+      });
+      yt.textContent = cursor.getFullYear();
+      svg.appendChild(yt);
+    }
+    while (cursor <= end) {
+      const x = xOf(cursor);
+      const next = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+      const xMid = (x + xOf(next)) / 2;
+      if (cursor.getMonth() === 0) {
+        svg.appendChild(el('line', {
+          class: 'year-grid', x1: x.toFixed(1), y1: marginTop - 10,
+          x2: x.toFixed(1), y2: height - 30,
+        }));
+        const xYearMid = (x + xOf(new Date(cursor.getFullYear() + 1, 0, 1))) / 2;
+        const yt = el('text', {
+          class: 'year-label', x: xYearMid.toFixed(1), y: marginTop - 18, 'text-anchor': 'middle',
+        });
+        yt.textContent = cursor.getFullYear();
+        svg.appendChild(yt);
+      } else {
+        svg.appendChild(el('line', {
+          class: 'month-grid', x1: x.toFixed(1), y1: marginTop - 4,
+          x2: x.toFixed(1), y2: height - 30,
+        }));
+      }
+      const t = el('text', {
+        class: 'month-label', x: xMid.toFixed(1), y: marginTop - 8, 'text-anchor': 'middle',
+      });
+      t.textContent = monthInitialFormat.format(cursor);
+      svg.appendChild(t);
+      cursor = next;
+    }
+    {
+      const x = xOf(cursor);
+      svg.appendChild(el('line', {
+        class: cursor.getMonth() === 0 ? 'year-grid' : 'month-grid',
+        x1: x.toFixed(1), y1: marginTop - 4, x2: x.toFixed(1), y2: height - 30,
+      }));
+    }
+
+    const majorPoints = rows.map(v => [v, parsed[v][0][1]]);
+
+    rows.forEach((v, i) => {
+      const y = marginTop + i * rowHeight + 40;
+      const entries = parsed[v];
+      const predicted = v === predictedVersion;
+      const color = predicted ? 'var(--text-muted)' : colorFor(i);
+      const codename = (data.codenames && data.codenames[v]) || '';
+      const label = rowLabels[i];
+
+      const x0 = xOf(entries[0][1]), x1 = xOf(entries[entries.length - 1][1]);
+      if (!predicted) {
+        svg.appendChild(el('line', {
+          class: 'row-line', x1: x0.toFixed(1), y1: y, x2: x1.toFixed(1), y2: y, stroke: color,
+        }));
+      }
+
+      if (i > 0) {
+        const [prevV, prevDate] = majorPoints[i - 1];
+        const gapX0 = xOf(prevDate);
+        const days = Math.round((entries[0][1] - prevDate) / 86400000);
+        const months = Math.round(days / 30.4368);
+        if (gapX0 < x0 - 4) {
+          svg.appendChild(el('line', {
+            class: 'gap-line', x1: gapX0.toFixed(1), y1: y, x2: x0.toFixed(1), y2: y,
+            stroke: 'var(--text-muted)',
+          }));
+          [gapX0, x0].forEach(x => {
+            svg.appendChild(el('line', {
+              class: 'gap-tick', x1: x.toFixed(1), y1: y - 4, x2: x.toFixed(1), y2: y + 4,
+              stroke: 'var(--text-muted)',
+            }));
+          });
+          const gapLabel = el('text', {
+            class: 'gap-label', x: ((gapX0 + x0) / 2).toFixed(1), y: y - 8, 'text-anchor': 'middle',
+          });
+          gapLabel.textContent = predicted
+            ? `${prevV}→${v} (predicted): ${days} d (${months} mo)`
+            : `${prevV}→${v}: ${days} d (${months} mo)`;
+          svg.appendChild(gapLabel);
+        }
+      }
+
+      if (showRowLabels) {
+        const rowLabel = el('text', {
+          class: 'row-label', x: marginLeft - rowLabelGapToAxis, y: y + 4, 'text-anchor': 'end', fill: color,
+        });
+        rowLabel.textContent = label;
+        svg.appendChild(rowLabel);
+      }
+
+      entries.forEach(([name, date], j) => {
+        const x = xOf(date);
+        const size = 7;
+        const group = el('g', { class: 'cross-group', tabindex: '0' });
+
+        const hit = el('circle', { class: 'hit', cx: x.toFixed(1), cy: y, r: 14 });
+        const cross = el('path', {
+          class: predicted ? 'cross cross-predicted' : 'cross',
+          d: `M${(x - size).toFixed(1)},${(y - size).toFixed(1)} L${(x + size).toFixed(1)},${(y + size).toFixed(1)} `
+           + `M${(x - size).toFixed(1)},${(y + size).toFixed(1)} L${(x + size).toFixed(1)},${(y - size).toFixed(1)}`,
+          stroke: color,
+        });
+        group.appendChild(hit);
+        group.appendChild(cross);
+
+        const up = j % 2 === 1;
+        const ty = up ? y - 14 : y + 22;
+        const pointLabel = el('text', {
+          class: 'point-label', x: x.toFixed(1), y: ty, 'text-anchor': 'middle',
+          transform: `rotate(-40 ${x.toFixed(1)} ${ty})`,
+        });
+        pointLabel.textContent = name;
+        svg.appendChild(pointLabel);
+
+        const dateStr = date.toLocaleDateString(lang, { year: 'numeric', month: 'long', day: 'numeric' });
+
+        function showTip(clientX, clientY) {
+          tooltip.innerHTML = '';
+          const strong = document.createElement('span');
+          strong.className = 'tt-value';
+          strong.textContent = `Debian ${name}`;
+          const sep = document.createTextNode(' — ');
+          const when = document.createTextNode(dateStr);
+          tooltip.appendChild(strong);
+          tooltip.appendChild(sep);
+          tooltip.appendChild(when);
+          tooltip.style.top = (clientY - 12) + 'px';
+          tooltip.classList.add('visible');
+          const rect = tooltip.getBoundingClientRect();
+          const left = Math.min(
+            Math.max(clientX - rect.width / 2, 4),
+            window.innerWidth - rect.width - 4,
+          );
+          tooltip.style.left = left + 'px';
+        }
+        function hideTip() { tooltip.classList.remove('visible'); }
+
+        group.addEventListener('pointermove', (e) => showTip(e.clientX, e.clientY));
+        group.addEventListener('pointerenter', (e) => showTip(e.clientX, e.clientY));
+        group.addEventListener('pointerleave', hideTip);
+        group.addEventListener('focus', () => {
+          const r = hit.getBoundingClientRect();
+          showTip(r.left + r.width / 2, r.top);
+        });
+        group.addEventListener('blur', hideTip);
+
+        if (j === 0 && codename) {
+          const link = el('a', { href: `https://www.debian.org/releases/${codename}/`, target: '_blank', rel: 'noopener' });
+          link.appendChild(group);
+          svg.appendChild(link);
+        } else {
+          svg.appendChild(group);
+        }
+      });
+    });
+  }
+
+  function exportSvg() {
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('width', width);
+    clone.setAttribute('height', height);
+    clone.setAttribute('style', '--text-muted: #898781;');
+    const style = document.createElementNS(NS, 'style');
+    style.textContent = `
+      text { fill: #0b0b0b; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .year-label { fill: #898781; font-size: 13px; }
+      .year-grid { stroke: #e1e0d9; stroke-width: 1; }
+      .month-label { fill: #898781; font-size: 9.5px; }
+      .month-grid { stroke: #e1e0d9; stroke-width: 0.5; }
+      .gap-line, .gap-tick { stroke-width: 1.4; opacity: 0.6; }
+      .gap-line { stroke-dasharray: 3 3; }
+      .gap-label { fill: #52514e; font-size: 10px; }
+      .row-line { stroke-width: 2; opacity: 0.55; }
+      .row-label { font-size: 14px; font-weight: 600; }
+      .point-label { fill: #52514e; font-size: 10.5px; }
+      .cross { stroke-width: 2.2; }
+      .hit { fill: transparent; }
+    `;
+    clone.insertBefore(style, clone.firstChild);
+    const bg = el('rect', { x: 0, y: 0, width, height, fill: '#fcfcfb' });
+    clone.insertBefore(bg, clone.firstChild);
+
+    const svgStr = `<?xml version="1.0" encoding="UTF-8"?>
+`
+      + new XMLSerializer().serializeToString(clone) + '\n';
+    const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const resolvedLang = lang || new Intl.DateTimeFormat().resolvedOptions().locale;
+    a.download = `Debian from ${realRows[0]} to ${predictedVersion}, ${width} px, ${resolvedLang}.svg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  render();
+  if (params.has('export')) {
+    const widthParam = Number(params.get('width'));
+    if (widthParam > 0) render(widthParam);
+    exportSvg();
+    if (widthParam > 0) render();
+  }
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(render, 100);
+  });
+})();
+</script>
+</body>
+</html>
