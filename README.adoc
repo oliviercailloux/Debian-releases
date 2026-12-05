@@ -1,13 +1,13 @@
 = Debian release timeline
 
-Self-contained HTML timeline of Debian point releases, with the next major version's x.0 predicted from the average
-gap between past x.0 dates, and SVG exports.
+Self-contained HTML timeline of Debian point releases, with the next major version's x.0 predicted from an
+exponentially-weighted average of the gaps between past x.0 dates, and SVG exports.
 
 Generated with Claude.
 
-image::https://github.com/oliviercailloux/Debian-releases/releases/latest/download/debian-timeline-recent.svg[Recent Debian releases]
+image::https://oliviercailloux.github.io/Debian-releases/debian-timeline-recent.svg[Recent Debian releases]
 
-link:https://github.com/oliviercailloux/Debian-releases/releases/latest/download/debian-timeline-full.svg[Full history (every release)]
+link:https://oliviercailloux.github.io/Debian-releases/debian-timeline-full.svg[Full history (every release)]
 
 == Data source
 `Releases.json` dates come from Wikipedia’s https://en.wikipedia.org/wiki/Debian_version_history[Debian
