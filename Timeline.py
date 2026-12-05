@@ -100,7 +100,13 @@ HTML_TEMPLATE = """<!doctype html>
   const data = JSON.parse(document.getElementById('data').textContent);
   const slots = {slots};
 
-  const realRows = Object.keys(data.releases).sort((a, b) => parseFloat(a) - parseFloat(b));
+  const params = new URLSearchParams(location.search);
+  const fromVersion = Number(params.get('from'));
+  const lang = params.get('lang') || undefined;
+
+  const realRows = Object.keys(data.releases)
+    .sort((a, b) => parseFloat(a) - parseFloat(b))
+    .filter(v => !fromVersion || parseFloat(v) >= fromVersion);
   const parsed = {{}};
   realRows.forEach(v => {{
     parsed[v] = data.releases[v].map(([name, d]) => [name, new Date(d + 'T00:00:00')]);
@@ -126,13 +132,15 @@ HTML_TEMPLATE = """<!doctype html>
   const end = new Date(Math.max(asOf, Math.max(...allDates)));
   const totalDays = Math.max(1, (end - start) / 86400000);
 
-  const marginLeft = 200, marginRight = 40, marginTop = 40, rowHeight = 85;
+  const marginLeftCompact = 16, marginRight = 40, marginTop = 40, rowHeight = 85;
   const height = marginTop + rows.length * rowHeight + 20;
+  const monthsSpan = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1;
+  const comfortableMonthPx = 7;
 
   const svg = document.getElementById('chart');
   const scrollWrap = document.querySelector('.scroll-wrap');
 
-  let plotWidth, width, xOf;
+  let plotWidth, width, xOf, marginLeft, showRowLabels;
 
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs) => {{
@@ -141,24 +149,48 @@ HTML_TEMPLATE = """<!doctype html>
     return e;
   }};
 
+  const rowLabelGapToAxis = 18, rowLabelLeftPad = 4;
+  const rowLabels = rows.map(v => (data.codenames && data.codenames[v]) || `Debian ${{v}}`);
+  const maxRowLabelWidth = Math.max(...rowLabels.map(text => {{
+    const probe = el('text', {{ class: 'row-label' }});
+    probe.textContent = text;
+    probe.style.visibility = 'hidden';
+    svg.appendChild(probe);
+    const w = probe.getBBox().width;
+    svg.removeChild(probe);
+    return w;
+  }}));
+  const marginLeftFull = Math.ceil(maxRowLabelWidth) + rowLabelGapToAxis + rowLabelLeftPad;
+
   const tooltip = document.getElementById('tooltip');
 
   function colorFor(i) {{
     return slots[i % slots.length];
   }}
 
-  const monthInitialFormat = new Intl.DateTimeFormat(undefined, {{ month: 'narrow' }});
+  const monthInitialFormat = new Intl.DateTimeFormat(lang, {{ month: 'narrow' }});
 
-  function render() {{
+  function render(widthOverride) {{
     svg.textContent = '';
 
-    const containerWidth = scrollWrap.clientWidth || 1000;
+    const containerWidth = widthOverride || scrollWrap.clientWidth || 1000;
+    const roomForMonthsFull = containerWidth - marginLeftFull - marginRight;
+    showRowLabels = roomForMonthsFull / monthsSpan >= comfortableMonthPx;
+    marginLeft = showRowLabels ? marginLeftFull : marginLeftCompact;
     plotWidth = Math.max(300, containerWidth - marginLeft - marginRight);
     width = marginLeft + plotWidth + marginRight;
     xOf = (date) => marginLeft + ((date - start) / 86400000) / totalDays * plotWidth;
     svg.setAttribute('viewBox', `0 0 ${{width}} ${{height}}`);
 
     let cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    if (cursor.getMonth() !== 0) {{
+      const xYearMid = (xOf(cursor) + xOf(new Date(cursor.getFullYear() + 1, 0, 1))) / 2;
+      const yt = el('text', {{
+        class: 'year-label', x: xYearMid.toFixed(1), y: marginTop - 18, 'text-anchor': 'middle',
+      }});
+      yt.textContent = cursor.getFullYear();
+      svg.appendChild(yt);
+    }}
     while (cursor <= end) {{
       const x = xOf(cursor);
       const next = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
@@ -203,7 +235,7 @@ HTML_TEMPLATE = """<!doctype html>
       const predicted = v === predictedVersion;
       const color = predicted ? 'var(--text-muted)' : colorFor(i);
       const codename = (data.codenames && data.codenames[v]) || '';
-      const label = codename ? `Debian ${{v}} (${{codename}})` : `Debian ${{v}}`;
+      const label = rowLabels[i];
 
       const x0 = xOf(entries[0][1]), x1 = xOf(entries[entries.length - 1][1]);
       if (!predicted) {{
@@ -238,11 +270,13 @@ HTML_TEMPLATE = """<!doctype html>
         }}
       }}
 
-      const rowLabel = el('text', {{
-        class: 'row-label', x: marginLeft - 18, y: y + 4, 'text-anchor': 'end', fill: color,
-      }});
-      rowLabel.textContent = label;
-      svg.appendChild(rowLabel);
+      if (showRowLabels) {{
+        const rowLabel = el('text', {{
+          class: 'row-label', x: marginLeft - rowLabelGapToAxis, y: y + 4, 'text-anchor': 'end', fill: color,
+        }});
+        rowLabel.textContent = label;
+        svg.appendChild(rowLabel);
+      }}
 
       entries.forEach(([name, date], j) => {{
         const x = xOf(date);
@@ -259,7 +293,7 @@ HTML_TEMPLATE = """<!doctype html>
         group.appendChild(hit);
         group.appendChild(cross);
 
-        const up = j % 2 === 0;
+        const up = j % 2 === 1;
         const ty = up ? y - 14 : y + 22;
         const pointLabel = el('text', {{
           class: 'point-label', x: x.toFixed(1), y: ty, 'text-anchor': 'middle',
@@ -268,7 +302,7 @@ HTML_TEMPLATE = """<!doctype html>
         pointLabel.textContent = name;
         svg.appendChild(pointLabel);
 
-        const dateStr = date.toLocaleDateString(undefined, {{ year: 'numeric', month: 'long', day: 'numeric' }});
+        const dateStr = date.toLocaleDateString(lang, {{ year: 'numeric', month: 'long', day: 'numeric' }});
 
         function showTip(clientX, clientY) {{
           tooltip.innerHTML = '';
@@ -315,6 +349,7 @@ HTML_TEMPLATE = """<!doctype html>
     const clone = svg.cloneNode(true);
     clone.setAttribute('width', width);
     clone.setAttribute('height', height);
+    clone.setAttribute('style', '--text-muted: #898781;');
     const style = document.createElementNS(NS, 'style');
     style.textContent = `
       text {{ fill: #0b0b0b; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }}
@@ -341,7 +376,8 @@ HTML_TEMPLATE = """<!doctype html>
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'Timeline.svg';
+    const resolvedLang = lang || new Intl.DateTimeFormat().resolvedOptions().locale;
+    a.download = `Debian from ${{realRows[0]}} to ${{predictedVersion}}, ${{width}} px, ${{resolvedLang}}.svg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -349,7 +385,12 @@ HTML_TEMPLATE = """<!doctype html>
   }}
 
   render();
-  if (new URLSearchParams(location.search).has('export')) exportSvg();
+  if (params.has('export')) {{
+    const widthParam = Number(params.get('width'));
+    if (widthParam > 0) render(widthParam);
+    exportSvg();
+    if (widthParam > 0) render();
+  }}
   let resizeTimer;
   window.addEventListener('resize', () => {{
     clearTimeout(resizeTimer);
