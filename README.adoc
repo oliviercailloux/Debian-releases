@@ -5,11 +5,10 @@ exponentially-weighted average of the gaps between past x.0 dates, and SVG expor
 
 Generated with Claude.
 
-link:https://oliviercailloux.github.io/Debian-releases/[Live, interactive version]
+link:https://oliviercailloux.github.io/Debian-releases/[Live, interactive version] (https://oliviercailloux.github.io/Debian-releases/index.html?svg&width=3840[SVG])
 
+== Overview
 image::https://oliviercailloux.github.io/Debian-releases/Debian%20from%209%20to%2014%2C%20830%20px%2C%20en.svg[Recent Debian releases]
-
-link:https://oliviercailloux.github.io/Debian-releases/index.html?svg&width=3840[Full history (every release)]
 
 == Data source
 `Releases.json` dates come from Wikipedia’s https://en.wikipedia.org/wiki/Debian_version_history[Debian
