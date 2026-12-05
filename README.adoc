@@ -7,9 +7,9 @@ Generated with Claude.
 
 link:https://oliviercailloux.github.io/Debian-releases/[Live, interactive version]
 
-image::https://oliviercailloux.github.io/Debian-releases/debian-timeline-recent.svg[Recent Debian releases]
+image::https://oliviercailloux.github.io/Debian-releases/Debian%20from%209%20to%2014%2C%20830%20px%2C%20en.svg[Recent Debian releases]
 
-link:https://oliviercailloux.github.io/Debian-releases/debian-timeline-full.svg[Full history (every release)]
+link:https://oliviercailloux.github.io/Debian-releases/index.html?svg&width=3840[Full history (every release)]
 
 == Data source
 `Releases.json` dates come from Wikipedia’s https://en.wikipedia.org/wiki/Debian_version_history[Debian
@@ -18,4 +18,5 @@ version history] and the https://www.debian.org/releases/[official Debian releas
 
 == Instructions
 * HTML: `python3 Timeline.py`
-* SVG (static snapshot of the rendered chart): `Timeline.html?export` (add `&width=1500` for an SVG with the given width; add `&lang=us` for overriding the locale)
+* SVG: `Timeline.html?svg`
+* SVG with given width and dates in a given language: `Timeline.html?svg&width=1500&lang=us`

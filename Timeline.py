@@ -144,7 +144,7 @@ HTML_TEMPLATE = """<!doctype html>
   const params = new URLSearchParams(location.search);
   const fromVersion = Number(params.get('from'));
   const lang = params.get('lang') || undefined;
-  const fitHeight = !params.has('export');
+  const fitHeight = !params.has('svg');
   if (fitHeight) document.querySelector('.viz-root').classList.add('fit-height');
 
   const allRows = Object.keys(data.releases)
@@ -450,8 +450,9 @@ HTML_TEMPLATE = """<!doctype html>
     }}
   }}
 
-  function exportSvg() {{
+  function buildSvgElement() {{
     const clone = svg.cloneNode(true);
+    clone.id = 'rendered-svg';
     clone.setAttribute('width', width);
     clone.setAttribute('height', height);
     clone.setAttribute('style', '--text-muted: #898781;');
@@ -474,29 +475,22 @@ HTML_TEMPLATE = """<!doctype html>
     clone.insertBefore(style, clone.firstChild);
     const bg = el('rect', {{ x: 0, y: 0, width, height, fill: '#fcfcfb' }});
     clone.insertBefore(bg, clone.firstChild);
+    return clone;
+  }}
 
-    const svgStr = `<?xml version="1.0" encoding="UTF-8"?>\n`
-      + new XMLSerializer().serializeToString(clone) + '\\n';
-    const blob = new Blob([svgStr], {{ type: 'image/svg+xml' }});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const resolvedLang = lang || new Intl.DateTimeFormat().resolvedOptions().locale;
-    a.download = `Debian from ${{realRows[0]}} to ${{predictedVersion}}, ${{width}} px, ${{resolvedLang}}.svg`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+  function showSvg() {{
+    document.body.replaceChildren(buildSvgElement());
+    document.body.style.margin = '0';
+    document.body.style.background = '#fcfcfb';
   }}
 
   render();
   scrollWrap.scrollLeft = scrollWrap.scrollWidth;
   if (fitHeight) scrollWrap.scrollTop = scrollWrap.scrollHeight;
-  if (params.has('export')) {{
+  if (params.has('svg')) {{
     const widthParam = Number(params.get('width'));
     if (widthParam > 0) render(widthParam);
-    exportSvg();
-    if (widthParam > 0) render();
+    showSvg();
   }}
   let resizeTimer;
   window.addEventListener('resize', () => {{
