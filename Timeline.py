@@ -42,13 +42,51 @@ HTML_TEMPLATE = """<!doctype html>
   h1 {{ font-size: 18px; margin: 0 0 4px; }}
   .subtitle {{ color: var(--text-secondary); font-size: 13px; margin: 0 0 18px; }}
 
+  .viz-root.fit-height {{
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }}
+  .viz-root.fit-height .scroll-wrap {{
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }}
+
   .scroll-wrap {{
+    display: grid;
     overflow-x: auto;
     background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: 8px;
   }}
-  svg {{ display: block; width: 100%; height: auto; }}
+  svg {{ display: block; }}
+  #chart, #labels-overlay, #header-overlay, #corner-overlay {{ grid-area: 1 / 1; }}
+  #labels-overlay {{
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    justify-self: start;
+    pointer-events: none;
+  }}
+  #header-overlay {{
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    justify-self: start;
+    align-self: start;
+    pointer-events: none;
+  }}
+  #corner-overlay {{
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    justify-self: start;
+    align-self: start;
+    pointer-events: none;
+  }}
 
   text {{ fill: var(--text-primary); }}
   .year-label {{ fill: var(--text-muted); font-size: 13px; }}
@@ -91,6 +129,9 @@ HTML_TEMPLATE = """<!doctype html>
   <p class="subtitle">Hover or focus a cross for the exact date. Clicking a major-release cross opens its release page.</p>
   <div class="scroll-wrap">
     <svg id="chart" role="img" aria-label="Debian release timeline"></svg>
+    <svg id="labels-overlay" aria-hidden="true"></svg>
+    <svg id="header-overlay" aria-hidden="true"></svg>
+    <svg id="corner-overlay" aria-hidden="true"></svg>
   </div>
 </div>
 <div id="tooltip" role="tooltip"></div>
@@ -103,6 +144,8 @@ HTML_TEMPLATE = """<!doctype html>
   const params = new URLSearchParams(location.search);
   const fromVersion = Number(params.get('from'));
   const lang = params.get('lang') || undefined;
+  const fitHeight = !params.has('export');
+  if (fitHeight) document.querySelector('.viz-root').classList.add('fit-height');
 
   const allRows = Object.keys(data.releases)
     .sort((a, b) => parseFloat(a) - parseFloat(b));
@@ -146,12 +189,16 @@ HTML_TEMPLATE = """<!doctype html>
   const end = new Date(Math.max(asOf, Math.max(...allDates)));
   const totalDays = Math.max(1, (end - start) / 86400000);
 
-  const marginLeftCompact = 16, marginRight = 40, marginTop = 40, rowHeight = 85;
+  const marginLeftCompact = 16, marginRight = 40, marginTop = 40, rowHeight = 85, plotInset = marginRight;
+  const headerHeight = marginTop + 8;
   const height = marginTop + rows.length * rowHeight + 20;
   const monthsSpan = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1;
   const comfortableMonthPx = 7;
 
   const svg = document.getElementById('chart');
+  const labelsOverlay = document.getElementById('labels-overlay');
+  const headerOverlay = document.getElementById('header-overlay');
+  const cornerOverlay = document.getElementById('corner-overlay');
   const scrollWrap = document.querySelector('.scroll-wrap');
 
   let plotWidth, width, xOf, marginLeft, showRowLabels;
@@ -187,14 +234,29 @@ HTML_TEMPLATE = """<!doctype html>
   function render(widthOverride) {{
     svg.textContent = '';
 
-    const containerWidth = widthOverride || scrollWrap.clientWidth || 1000;
+    const containerWidth = widthOverride
+      || Math.max(scrollWrap.clientWidth || 1000, marginLeftFull + monthsSpan * comfortableMonthPx + marginRight);
     const roomForMonthsFull = containerWidth - marginLeftFull - marginRight;
     showRowLabels = roomForMonthsFull / monthsSpan >= comfortableMonthPx;
     marginLeft = showRowLabels ? marginLeftFull : marginLeftCompact;
-    plotWidth = Math.max(300, containerWidth - marginLeft - marginRight);
-    width = marginLeft + plotWidth + marginRight;
-    xOf = (date) => marginLeft + ((date - start) / 86400000) / totalDays * plotWidth;
+    plotWidth = Math.max(300, containerWidth - marginLeft - marginRight - plotInset);
+    width = marginLeft + plotInset + plotWidth + marginRight;
+    xOf = (date) => marginLeft + plotInset + ((date - start) / 86400000) / totalDays * plotWidth;
     svg.setAttribute('viewBox', `0 0 ${{width}} ${{height}}`);
+    svg.setAttribute('width', width);
+    svg.setAttribute('height', height);
+
+    headerOverlay.textContent = '';
+    headerOverlay.setAttribute('viewBox', `0 0 ${{width}} ${{headerHeight}}`);
+    headerOverlay.setAttribute('width', width);
+    headerOverlay.setAttribute('height', headerHeight);
+    headerOverlay.appendChild(el('rect', {{ x: 0, y: 0, width, height: headerHeight, fill: 'var(--surface-1)' }}));
+
+    cornerOverlay.textContent = '';
+    cornerOverlay.setAttribute('viewBox', `0 0 ${{marginLeft}} ${{headerHeight}}`);
+    cornerOverlay.setAttribute('width', marginLeft);
+    cornerOverlay.setAttribute('height', headerHeight);
+    cornerOverlay.appendChild(el('rect', {{ x: 0, y: 0, width: marginLeft, height: headerHeight, fill: 'var(--surface-1)' }}));
 
     let cursor = new Date(start.getFullYear(), start.getMonth(), 1);
     if (cursor.getMonth() !== 0) {{
@@ -204,6 +266,7 @@ HTML_TEMPLATE = """<!doctype html>
       }});
       yt.textContent = cursor.getFullYear();
       svg.appendChild(yt);
+      headerOverlay.appendChild(yt.cloneNode(true));
     }}
     while (cursor <= end) {{
       const x = xOf(cursor);
@@ -220,6 +283,7 @@ HTML_TEMPLATE = """<!doctype html>
         }});
         yt.textContent = cursor.getFullYear();
         svg.appendChild(yt);
+        headerOverlay.appendChild(yt.cloneNode(true));
       }} else {{
         svg.appendChild(el('line', {{
           class: 'month-grid', x1: x.toFixed(1), y1: marginTop - 4,
@@ -231,8 +295,13 @@ HTML_TEMPLATE = """<!doctype html>
       }});
       t.textContent = monthInitialFormat.format(cursor);
       svg.appendChild(t);
+      headerOverlay.appendChild(t.cloneNode(true));
       cursor = next;
     }}
+    headerOverlay.appendChild(el('line', {{
+      class: 'year-grid', x1: 0, y1: (headerHeight - 0.5).toFixed(1),
+      x2: width, y2: (headerHeight - 0.5).toFixed(1),
+    }}));
     {{
       const x = xOf(cursor);
       svg.appendChild(el('line', {{
@@ -357,6 +426,29 @@ HTML_TEMPLATE = """<!doctype html>
         }}
       }});
     }});
+
+    labelsOverlay.textContent = '';
+    if (showRowLabels) {{
+      labelsOverlay.setAttribute('viewBox', `0 0 ${{marginLeftFull}} ${{height}}`);
+      labelsOverlay.setAttribute('width', marginLeftFull);
+      labelsOverlay.setAttribute('height', height);
+      labelsOverlay.style.display = '';
+      labelsOverlay.appendChild(el('rect', {{
+        x: 0, y: 0, width: marginLeftFull, height, fill: 'var(--surface-1)',
+      }}));
+      rows.forEach((v, i) => {{
+        const y = marginTop + i * rowHeight + 40;
+        const predicted = v === predictedVersion;
+        const color = predicted ? 'var(--text-muted)' : colorFor(i);
+        const rowLabel = el('text', {{
+          class: 'row-label', x: marginLeftFull - rowLabelGapToAxis, y: y + 4, 'text-anchor': 'end', fill: color,
+        }});
+        rowLabel.textContent = rowLabels[i];
+        labelsOverlay.appendChild(rowLabel);
+      }});
+    }} else {{
+      labelsOverlay.style.display = 'none';
+    }}
   }}
 
   function exportSvg() {{
@@ -399,6 +491,8 @@ HTML_TEMPLATE = """<!doctype html>
   }}
 
   render();
+  scrollWrap.scrollLeft = scrollWrap.scrollWidth;
+  if (fitHeight) scrollWrap.scrollTop = scrollWrap.scrollHeight;
   if (params.has('export')) {{
     const widthParam = Number(params.get('width'));
     if (widthParam > 0) render(widthParam);
