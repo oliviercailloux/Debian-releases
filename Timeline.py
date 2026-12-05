@@ -104,24 +104,38 @@ HTML_TEMPLATE = """<!doctype html>
   const fromVersion = Number(params.get('from'));
   const lang = params.get('lang') || undefined;
 
-  const realRows = Object.keys(data.releases)
-    .sort((a, b) => parseFloat(a) - parseFloat(b))
-    .filter(v => !fromVersion || parseFloat(v) >= fromVersion);
-  const parsed = {{}};
-  realRows.forEach(v => {{
-    parsed[v] = data.releases[v].map(([name, d]) => [name, new Date(d + 'T00:00:00')]);
+  const allRows = Object.keys(data.releases)
+    .sort((a, b) => parseFloat(a) - parseFloat(b));
+  const allParsed = {{}};
+  allRows.forEach(v => {{
+    allParsed[v] = data.releases[v].map(([name, d]) => [name, new Date(d + 'T00:00:00')]);
   }});
 
-  // Predict the next major release from the average gap between past x.0 dates.
-  const majorDates = realRows.map(v => parsed[v][0][1]);
+  // Predict the next major release from the exponentially-weighted average gap
+  // between past x.0 dates: each gap further back is weighted by DECAY relative
+  // to the next one, so recency weighting doesn't depend on history length.
+  // Always computed from the full history so `from` only affects what's displayed.
+  const DECAY = 0.7;
+  const allMajorDates = allRows.map(v => allParsed[v][0][1]);
   const majorGapsDays = [];
-  for (let i = 1; i < majorDates.length; i++) {{
-    majorGapsDays.push((majorDates[i] - majorDates[i - 1]) / 86400000);
+  for (let i = 1; i < allMajorDates.length; i++) {{
+    majorGapsDays.push((allMajorDates[i] - allMajorDates[i - 1]) / 86400000);
   }}
-  const avgGapDays = majorGapsDays.reduce((a, b) => a + b, 0) / majorGapsDays.length;
-  const lastVersion = Math.trunc(parseFloat(realRows[realRows.length - 1]));
+  let weightedSum = 0, weightTotal = 0;
+  const n = majorGapsDays.length;
+  majorGapsDays.forEach((gap, i) => {{
+    const weight = Math.pow(DECAY, n - 1 - i);
+    weightedSum += gap * weight;
+    weightTotal += weight;
+  }});
+  const avgGapDays = weightedSum / weightTotal;
+  const lastVersion = Math.trunc(parseFloat(allRows[allRows.length - 1]));
   const predictedVersion = String(lastVersion + 1);
-  const predictedDate = new Date(majorDates[majorDates.length - 1].getTime() + avgGapDays * 86400000);
+  const predictedDate = new Date(allMajorDates[allMajorDates.length - 1].getTime() + avgGapDays * 86400000);
+
+  const realRows = allRows.filter(v => !fromVersion || parseFloat(v) >= fromVersion);
+  const parsed = {{}};
+  realRows.forEach(v => {{ parsed[v] = allParsed[v]; }});
 
   const rows = [...realRows, predictedVersion];
   parsed[predictedVersion] = [[`${{predictedVersion}}.0 (predicted)`, predictedDate]];
