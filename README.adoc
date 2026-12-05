@@ -1,12 +1,19 @@
 = Debian release timeline
 
-Self-contained HTML timeline of every Debian x.y point release, one line per
-major version, with the next major version's x.0 predicted from the average
-gap between past x.0 dates.
+Self-contained HTML timeline of Debian point releases, with the next major version's x.0 predicted from the average
+gap between past x.0 dates, and SVG exports.
 
 Generated with Claude.
 
+image::https://github.com/oliviercailloux/Debian-releases/releases/latest/download/debian-timeline-recent.svg[Recent Debian releases]
+
+link:https://github.com/oliviercailloux/Debian-releases/releases/latest/download/debian-timeline-full.svg[Full history (every release)]
+
+== Data source
+`Releases.json` dates come from Wikipedia’s https://en.wikipedia.org/wiki/Debian_version_history[Debian
+version history] and the https://www.debian.org/releases/[official Debian releases pages] (versions
+8 and later).
+
 == Instructions
 * HTML: `python3 Timeline.py`
-* SVG (static snapshot of the rendered chart): open `Timeline.html?export` in a
-browser; it auto-downloads `Timeline.svg`.
+* SVG (static snapshot of the rendered chart): `Timeline.html?export` (add `&width=1500` for an SVG with the given width; add `&lang=us` for overriding the locale)
