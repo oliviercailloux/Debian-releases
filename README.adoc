@@ -1,7 +1,7 @@
 = Debian release timeline
 
-Self-contained HTML timeline of Debian point releases, with the next major version's x.0 predicted from an
-exponentially-weighted average of the gaps between past x.0 dates, and SVG exports.
+Self-contained HTML timeline of Debian point releases and SVG exports, with the next major version's x.0 predicted from an
+exponentially-weighted average of the gaps between past x.0 dates.
 
 Generated with Claude.
 
