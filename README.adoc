@@ -4,19 +4,9 @@ Self-contained HTML timeline of every Debian x.y point release, one line per
 major version, with the next major version's x.0 predicted from the average
 gap between past x.0 dates.
 
-== Files
+Generated with Claude.
 
-`Releases.json`:: Source of truth. Per major version: codename and list of
-`[version, date]` point releases. Edit this to add new releases or codenames.
-
-`Timeline.py`:: Reads `Releases.json`, embeds it verbatim into an HTML/SVG
-template, and writes `Timeline.html`. Run it after editing `Releases.json`:
-+
-[source,sh]
-----
-python3 Timeline.py
-----
-
-`Timeline.html`:: Generated output. Open it in a browser. Hover or focus a
-cross for the exact date; clicking a major-release (x.0) cross opens that
-release's page on debian.org.
+== Instructions
+* HTML: `python3 Timeline.py`
+* SVG (static snapshot of the rendered chart): open `Timeline.html?export` in a
+browser; it auto-downloads `Timeline.svg`.
