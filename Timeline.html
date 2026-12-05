@@ -295,7 +295,46 @@
     });
   }
 
+  function exportSvg() {
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('width', width);
+    clone.setAttribute('height', height);
+    const style = document.createElementNS(NS, 'style');
+    style.textContent = `
+      text { fill: #0b0b0b; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .year-label { fill: #898781; font-size: 13px; }
+      .year-grid { stroke: #e1e0d9; stroke-width: 1; }
+      .month-label { fill: #898781; font-size: 9.5px; }
+      .month-grid { stroke: #e1e0d9; stroke-width: 0.5; }
+      .gap-line, .gap-tick { stroke-width: 1.4; opacity: 0.6; }
+      .gap-line { stroke-dasharray: 3 3; }
+      .gap-label { fill: #52514e; font-size: 10px; }
+      .row-line { stroke-width: 2; opacity: 0.55; }
+      .row-label { font-size: 14px; font-weight: 600; }
+      .point-label { fill: #52514e; font-size: 10.5px; }
+      .cross { stroke-width: 2.2; }
+      .hit { fill: transparent; }
+    `;
+    clone.insertBefore(style, clone.firstChild);
+    const bg = el('rect', { x: 0, y: 0, width, height, fill: '#fcfcfb' });
+    clone.insertBefore(bg, clone.firstChild);
+
+    const svgStr = `<?xml version="1.0" encoding="UTF-8"?>
+`
+      + new XMLSerializer().serializeToString(clone) + '\n';
+    const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Timeline.svg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   render();
+  if (new URLSearchParams(location.search).has('export')) exportSvg();
   let resizeTimer;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
