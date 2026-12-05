@@ -330,8 +330,7 @@ HTML_TEMPLATE = """<!doctype html>
       if (i > 0) {{
         const [prevV, prevDate] = majorPoints[i - 1];
         const gapX0 = xOf(prevDate);
-        const days = Math.round((entries[0][1] - prevDate) / 86400000);
-        const months = Math.round(days / 30.4368);
+        const months = Math.round((entries[0][1] - prevDate) / 86400000 / 30.4368);
         if (gapX0 < x0 - 4) {{
           svg.appendChild(el('line', {{
             class: 'gap-line', x1: gapX0.toFixed(1), y1: y, x2: x0.toFixed(1), y2: y,
@@ -347,8 +346,8 @@ HTML_TEMPLATE = """<!doctype html>
             class: 'gap-label', x: ((gapX0 + x0) / 2).toFixed(1), y: y - 8, 'text-anchor': 'middle',
           }});
           gapLabel.textContent = predicted
-            ? `${{prevV}}→${{v}} (predicted): ${{days}} d (${{months}} mo)`
-            : `${{prevV}}→${{v}}: ${{days}} d (${{months}} mo)`;
+            ? `${{prevV}}→${{v}} (predicted): ${{months}} mo`
+            : `${{prevV}}→${{v}}: ${{months}} mo`;
           svg.appendChild(gapLabel);
         }}
       }}
