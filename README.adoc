@@ -5,6 +5,8 @@ exponentially-weighted average of the gaps between past x.0 dates, and SVG expor
 
 Generated with Claude.
 
+link:https://oliviercailloux.github.io/Debian-releases/[Live, interactive version]
+
 image::https://oliviercailloux.github.io/Debian-releases/debian-timeline-recent.svg[Recent Debian releases]
 
 link:https://oliviercailloux.github.io/Debian-releases/debian-timeline-full.svg[Full history (every release)]
