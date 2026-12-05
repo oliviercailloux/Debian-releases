@@ -26,13 +26,51 @@
   h1 { font-size: 18px; margin: 0 0 4px; }
   .subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 18px; }
 
+  .viz-root.fit-height {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .viz-root.fit-height .scroll-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
   .scroll-wrap {
+    display: grid;
     overflow-x: auto;
     background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: 8px;
   }
-  svg { display: block; width: 100%; height: auto; }
+  svg { display: block; }
+  #chart, #labels-overlay, #header-overlay, #corner-overlay { grid-area: 1 / 1; }
+  #labels-overlay {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    justify-self: start;
+    pointer-events: none;
+  }
+  #header-overlay {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    justify-self: start;
+    align-self: start;
+    pointer-events: none;
+  }
+  #corner-overlay {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    justify-self: start;
+    align-self: start;
+    pointer-events: none;
+  }
 
   text { fill: var(--text-primary); }
   .year-label { fill: var(--text-muted); font-size: 13px; }
@@ -75,6 +113,9 @@
   <p class="subtitle">Hover or focus a cross for the exact date. Clicking a major-release cross opens its release page.</p>
   <div class="scroll-wrap">
     <svg id="chart" role="img" aria-label="Debian release timeline"></svg>
+    <svg id="labels-overlay" aria-hidden="true"></svg>
+    <svg id="header-overlay" aria-hidden="true"></svg>
+    <svg id="corner-overlay" aria-hidden="true"></svg>
   </div>
 </div>
 <div id="tooltip" role="tooltip"></div>
@@ -87,25 +128,41 @@
   const params = new URLSearchParams(location.search);
   const fromVersion = Number(params.get('from'));
   const lang = params.get('lang') || undefined;
+  const fitHeight = !params.has('export');
+  if (fitHeight) document.querySelector('.viz-root').classList.add('fit-height');
 
-  const realRows = Object.keys(data.releases)
-    .sort((a, b) => parseFloat(a) - parseFloat(b))
-    .filter(v => !fromVersion || parseFloat(v) >= fromVersion);
-  const parsed = {};
-  realRows.forEach(v => {
-    parsed[v] = data.releases[v].map(([name, d]) => [name, new Date(d + 'T00:00:00')]);
+  const allRows = Object.keys(data.releases)
+    .sort((a, b) => parseFloat(a) - parseFloat(b));
+  const allParsed = {};
+  allRows.forEach(v => {
+    allParsed[v] = data.releases[v].map(([name, d]) => [name, new Date(d + 'T00:00:00')]);
   });
 
-  // Predict the next major release from the average gap between past x.0 dates.
-  const majorDates = realRows.map(v => parsed[v][0][1]);
+  // Predict the next major release from the exponentially-weighted average gap
+  // between past x.0 dates: each gap further back is weighted by DECAY relative
+  // to the next one, so recency weighting doesn't depend on history length.
+  // Always computed from the full history so `from` only affects what's displayed.
+  const DECAY = 0.7;
+  const allMajorDates = allRows.map(v => allParsed[v][0][1]);
   const majorGapsDays = [];
-  for (let i = 1; i < majorDates.length; i++) {
-    majorGapsDays.push((majorDates[i] - majorDates[i - 1]) / 86400000);
+  for (let i = 1; i < allMajorDates.length; i++) {
+    majorGapsDays.push((allMajorDates[i] - allMajorDates[i - 1]) / 86400000);
   }
-  const avgGapDays = majorGapsDays.reduce((a, b) => a + b, 0) / majorGapsDays.length;
-  const lastVersion = Math.trunc(parseFloat(realRows[realRows.length - 1]));
+  let weightedSum = 0, weightTotal = 0;
+  const n = majorGapsDays.length;
+  majorGapsDays.forEach((gap, i) => {
+    const weight = Math.pow(DECAY, n - 1 - i);
+    weightedSum += gap * weight;
+    weightTotal += weight;
+  });
+  const avgGapDays = weightedSum / weightTotal;
+  const lastVersion = Math.trunc(parseFloat(allRows[allRows.length - 1]));
   const predictedVersion = String(lastVersion + 1);
-  const predictedDate = new Date(majorDates[majorDates.length - 1].getTime() + avgGapDays * 86400000);
+  const predictedDate = new Date(allMajorDates[allMajorDates.length - 1].getTime() + avgGapDays * 86400000);
+
+  const realRows = allRows.filter(v => !fromVersion || parseFloat(v) >= fromVersion);
+  const parsed = {};
+  realRows.forEach(v => { parsed[v] = allParsed[v]; });
 
   const rows = [...realRows, predictedVersion];
   parsed[predictedVersion] = [[`${predictedVersion}.0 (predicted)`, predictedDate]];
@@ -116,12 +173,16 @@
   const end = new Date(Math.max(asOf, Math.max(...allDates)));
   const totalDays = Math.max(1, (end - start) / 86400000);
 
-  const marginLeftCompact = 16, marginRight = 40, marginTop = 40, rowHeight = 85;
+  const marginLeftCompact = 16, marginRight = 40, marginTop = 40, rowHeight = 85, plotInset = marginRight;
+  const headerHeight = marginTop + 8;
   const height = marginTop + rows.length * rowHeight + 20;
   const monthsSpan = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1;
   const comfortableMonthPx = 7;
 
   const svg = document.getElementById('chart');
+  const labelsOverlay = document.getElementById('labels-overlay');
+  const headerOverlay = document.getElementById('header-overlay');
+  const cornerOverlay = document.getElementById('corner-overlay');
   const scrollWrap = document.querySelector('.scroll-wrap');
 
   let plotWidth, width, xOf, marginLeft, showRowLabels;
@@ -157,14 +218,29 @@
   function render(widthOverride) {
     svg.textContent = '';
 
-    const containerWidth = widthOverride || scrollWrap.clientWidth || 1000;
+    const containerWidth = widthOverride
+      || Math.max(scrollWrap.clientWidth || 1000, marginLeftFull + monthsSpan * comfortableMonthPx + marginRight);
     const roomForMonthsFull = containerWidth - marginLeftFull - marginRight;
     showRowLabels = roomForMonthsFull / monthsSpan >= comfortableMonthPx;
     marginLeft = showRowLabels ? marginLeftFull : marginLeftCompact;
-    plotWidth = Math.max(300, containerWidth - marginLeft - marginRight);
-    width = marginLeft + plotWidth + marginRight;
-    xOf = (date) => marginLeft + ((date - start) / 86400000) / totalDays * plotWidth;
+    plotWidth = Math.max(300, containerWidth - marginLeft - marginRight - plotInset);
+    width = marginLeft + plotInset + plotWidth + marginRight;
+    xOf = (date) => marginLeft + plotInset + ((date - start) / 86400000) / totalDays * plotWidth;
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('width', width);
+    svg.setAttribute('height', height);
+
+    headerOverlay.textContent = '';
+    headerOverlay.setAttribute('viewBox', `0 0 ${width} ${headerHeight}`);
+    headerOverlay.setAttribute('width', width);
+    headerOverlay.setAttribute('height', headerHeight);
+    headerOverlay.appendChild(el('rect', { x: 0, y: 0, width, height: headerHeight, fill: 'var(--surface-1)' }));
+
+    cornerOverlay.textContent = '';
+    cornerOverlay.setAttribute('viewBox', `0 0 ${marginLeft} ${headerHeight}`);
+    cornerOverlay.setAttribute('width', marginLeft);
+    cornerOverlay.setAttribute('height', headerHeight);
+    cornerOverlay.appendChild(el('rect', { x: 0, y: 0, width: marginLeft, height: headerHeight, fill: 'var(--surface-1)' }));
 
     let cursor = new Date(start.getFullYear(), start.getMonth(), 1);
     if (cursor.getMonth() !== 0) {
@@ -174,6 +250,7 @@
       });
       yt.textContent = cursor.getFullYear();
       svg.appendChild(yt);
+      headerOverlay.appendChild(yt.cloneNode(true));
     }
     while (cursor <= end) {
       const x = xOf(cursor);
@@ -190,6 +267,7 @@
         });
         yt.textContent = cursor.getFullYear();
         svg.appendChild(yt);
+        headerOverlay.appendChild(yt.cloneNode(true));
       } else {
         svg.appendChild(el('line', {
           class: 'month-grid', x1: x.toFixed(1), y1: marginTop - 4,
@@ -201,8 +279,13 @@
       });
       t.textContent = monthInitialFormat.format(cursor);
       svg.appendChild(t);
+      headerOverlay.appendChild(t.cloneNode(true));
       cursor = next;
     }
+    headerOverlay.appendChild(el('line', {
+      class: 'year-grid', x1: 0, y1: (headerHeight - 0.5).toFixed(1),
+      x2: width, y2: (headerHeight - 0.5).toFixed(1),
+    }));
     {
       const x = xOf(cursor);
       svg.appendChild(el('line', {
@@ -231,8 +314,7 @@
       if (i > 0) {
         const [prevV, prevDate] = majorPoints[i - 1];
         const gapX0 = xOf(prevDate);
-        const days = Math.round((entries[0][1] - prevDate) / 86400000);
-        const months = Math.round(days / 30.4368);
+        const months = Math.round((entries[0][1] - prevDate) / 86400000 / 30.4368);
         if (gapX0 < x0 - 4) {
           svg.appendChild(el('line', {
             class: 'gap-line', x1: gapX0.toFixed(1), y1: y, x2: x0.toFixed(1), y2: y,
@@ -248,8 +330,8 @@
             class: 'gap-label', x: ((gapX0 + x0) / 2).toFixed(1), y: y - 8, 'text-anchor': 'middle',
           });
           gapLabel.textContent = predicted
-            ? `${prevV}→${v} (predicted): ${days} d (${months} mo)`
-            : `${prevV}→${v}: ${days} d (${months} mo)`;
+            ? `${prevV}→${v} (predicted): ${months} mo`
+            : `${prevV}→${v}: ${months} mo`;
           svg.appendChild(gapLabel);
         }
       }
@@ -327,6 +409,29 @@
         }
       });
     });
+
+    labelsOverlay.textContent = '';
+    if (showRowLabels) {
+      labelsOverlay.setAttribute('viewBox', `0 0 ${marginLeftFull} ${height}`);
+      labelsOverlay.setAttribute('width', marginLeftFull);
+      labelsOverlay.setAttribute('height', height);
+      labelsOverlay.style.display = '';
+      labelsOverlay.appendChild(el('rect', {
+        x: 0, y: 0, width: marginLeftFull, height, fill: 'var(--surface-1)',
+      }));
+      rows.forEach((v, i) => {
+        const y = marginTop + i * rowHeight + 40;
+        const predicted = v === predictedVersion;
+        const color = predicted ? 'var(--text-muted)' : colorFor(i);
+        const rowLabel = el('text', {
+          class: 'row-label', x: marginLeftFull - rowLabelGapToAxis, y: y + 4, 'text-anchor': 'end', fill: color,
+        });
+        rowLabel.textContent = rowLabels[i];
+        labelsOverlay.appendChild(rowLabel);
+      });
+    } else {
+      labelsOverlay.style.display = 'none';
+    }
   }
 
   function exportSvg() {
@@ -370,6 +475,8 @@
   }
 
   render();
+  scrollWrap.scrollLeft = scrollWrap.scrollWidth;
+  if (fitHeight) scrollWrap.scrollTop = scrollWrap.scrollHeight;
   if (params.has('export')) {
     const widthParam = Number(params.get('width'));
     if (widthParam > 0) render(widthParam);
